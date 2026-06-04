@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+*.egg
+
+# Виртуальное окружение
+venv/
+.env
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Тесты и отчеты
+.pytest_cache/
+test-results/
+playwright-report/
+htmlcov/
+.coverage
+
+# Логи
+*.log

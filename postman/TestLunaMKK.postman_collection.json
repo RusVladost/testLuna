@@ -1,0 +1,562 @@
+{
+	"info": {
+		"_postman_id": "b7d08107-461a-499e-9a39-d8be9da70f6e",
+		"name": "TestLunaMKK",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "31366937",
+		"_collection_link": "https://www.postman.com/galactic-robot-780216-1/workspace/testluna/collection/31366937-b7d08107-461a-499e-9a39-d8be9da70f6e?action=share&source=collection_link&creator=31366937"
+	},
+	"item": [
+		{
+			"name": "Проверка доступности",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Проверка доступности сервера, ответ должен быть с 2ХХ статусом\", function () {",
+							"    pm.expect(pm.response.code).to.be.within(200, 299);",
+							"});",
+							"",
+							"pm.test(\"Content-Type должен быть JSON\", function () {",
+							"    var contentType = pm.response.headers.get(\"Content-Type\");",
+							"    pm.expect(contentType).to.exist;                           ",
+							"    pm.expect(contentType).to.include(\"application/json\");     ",
+							"});",
+							"",
+							"    "
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer  9705bd385c7d7d8dd543c4ca55a2a93a0c521a71"
+					}
+				],
+				"url": {
+					"raw": "https://edge.qiwi.com/payment-history/v2/persons/79031234567/payments?rows=10",
+					"protocol": "https",
+					"host": [
+						"edge",
+						"qiwi",
+						"com"
+					],
+					"path": [
+						"payment-history",
+						"v2",
+						"persons",
+						"79031234567",
+						"payments"
+					],
+					"query": [
+						{
+							"key": "authInfoEnabled",
+							"value": "false",
+							"disabled": true
+						},
+						{
+							"key": "rows",
+							"value": "10"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Проверка запроса баланса",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Проверка доступности сервера, ответ должен быть с 2ХХ статусом\", function () {",
+							"    pm.expect(pm.response.code).to.be.within(200, 299);",
+							"});",
+							"",
+							"pm.test(\"Content-Type должен быть JSON\", function () {",
+							"    var contentType = pm.response.headers.get(\"Content-Type\");",
+							"    pm.expect(contentType).to.exist;                           ",
+							"    pm.expect(contentType).to.include(\"application/json\");     ",
+							"});",
+							"",
+							"// Безопасно получаем JSON",
+							"var jsonData = null;",
+							"",
+							"if (pm.response.text().length > 0) {",
+							"    try {",
+							"        jsonData = pm.response.json();",
+							"    } catch (e) {",
+							"        pm.test(\"Тело ответа не JSON\", function () {",
+							"            pm.expect.fail(\"Ожидался JSON, получено: \" + pm.response.text().substring(0, 100));",
+							"        });",
+							"        return;",
+							"    }",
+							"} else {",
+							"    pm.test(\"Тело ответа пустое\", function () {",
+							"        pm.expect.fail(\"Пустое тело ответа\")",
+							"        console.log(\"Сервер вернул \" + pm.response.code + \" без тела ответа\");",
+							"    });",
+							"    return;",
+							"}",
+							"",
+							"if (pm.response.code === 200) {",
+							"",
+							"    pm.test(\"Ответ должен содержать массив 'accounts'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"accounts\");",
+							"        pm.expect(jsonData.accounts).to.be.an(\"array\");",
+							"    });",
+							"",
+							"    pm.test(\"Массив 'accounts' не должен быть пустым\", function () {",
+							"        pm.expect(jsonData.accounts.length).to.be.above(0);",
+							"    });",
+							"",
+							"    // Проверяем каждый счёт",
+							"    jsonData.accounts.forEach(function (account, index) {",
+							"",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" содержит обязательные поля\", function () {",
+							"            pm.expect(account).to.include.all.keys(",
+							"                \"alias\", ",
+							"                \"balance\", ",
+							"                \"hasBalance\", ",
+							"                \"currency\", ",
+							"                \"type\"",
+							"            );",
+							"        });",
+							"",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" имеет объект balance\", function () {",
+							"            pm.expect(account.balance).to.be.an(\"object\");",
+							"            pm.expect(account.balance).to.include.all.keys(\"amount\", \"currency\");",
+							"        });",
+							"",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" balance.amount должен быть числом\", function () {",
+							"            pm.expect(account.balance.amount).to.be.a(\"number\");",
+							"        });",
+							"",
+							"        // КЛЮЧЕВАЯ ПРОВЕРКА БИЗНЕС-ЛОГИКИ",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" БАЛАНС ДОЛЖЕН БЫТЬ > 0 (amount: \" + account.balance.amount + \")\", function () {",
+							"            pm.expect(account.balance.amount).to.be.above(0);",
+							"        });",
+							"",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" balance.currency должен быть 643 (RUB)\", function () {",
+							"            pm.expect(account.balance.currency).to.eql(643);",
+							"        });",
+							"",
+							"        pm.test(\"Счёт #\" + (index + 1) + \" поле hasBalance должно быть true\", function () {",
+							"            pm.expect(account.hasBalance).to.be.true;",
+							"        });",
+							"",
+							"    });",
+							"",
+							"} else if (pm.response.code === 401 || pm.response.code === 403) {",
+							"",
+							"    // Ошибка авторизации",
+							"",
+							"    pm.test(\"Ответ должен содержать поле 'errorCode'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"        pm.expect(jsonData.errorCode).to.be.a(\"string\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать поле 'serviceName'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"serviceName\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать читаемое сообщение 'userMessage'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"userMessage\");",
+							"        pm.expect(jsonData.userMessage).to.be.a(\"string\").and.not.empty;",
+							"    });",
+							"",
+							"    console.log(\"Запрос баланса отклонён: \" + jsonData.errorCode + \" — это ожидаемо с фейковым токеном\");",
+							"",
+							"} else {",
+							"",
+							"    // Неожиданный ответ",
+							"",
+							"    pm.test(\"Неожиданный код ответа: \" + pm.response.code, function () {",
+							"        pm.expect(jsonData).to.not.be.null;",
+							"        console.log(\"Получен неожиданный статус: \" + pm.response.code);",
+							"        console.log(\"Тело ответа: \" + JSON.stringify(jsonData));",
+							"    });",
+							"",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer  9705bd385c7d7d8dd543c4ca55a2a93a0c521a71"
+					}
+				],
+				"url": {
+					"raw": "https://edge.qiwi.com/funding-sources/v2/persons/666/accounts",
+					"protocol": "https",
+					"host": [
+						"edge",
+						"qiwi",
+						"com"
+					],
+					"path": [
+						"funding-sources",
+						"v2",
+						"persons",
+						"666",
+						"accounts"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Создание платежа 1 рубль",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Генерируем уникальный ID платежа",
+							"var uuid = require('uuid');",
+							"pm.collectionVariables.set(\"paymentId\", uuid.v4());"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Проверка доступности сервера, ответ должен быть с 2ХХ статусом\", function () {",
+							"    pm.expect(pm.response.code).to.be.within(200, 299);",
+							"});",
+							"",
+							"pm.test(\"Content-Type должен быть JSON\", function () {",
+							"    var contentType = pm.response.headers.get(\"Content-Type\");",
+							"    pm.expect(contentType).to.exist;                           ",
+							"    pm.expect(contentType).to.include(\"application/json\");     ",
+							"});",
+							"",
+							"// Безопасно получаем JSON",
+							"var jsonData = null;",
+							"",
+							"if (pm.response.text().length > 0) {",
+							"    try {",
+							"        jsonData = pm.response.json();",
+							"    } catch (e) {",
+							"        pm.test(\"Тело ответа не JSON\", function () {",
+							"            pm.expect.fail(\"Ожидался JSON, получено: \" + pm.response.text().substring(0, 100));",
+							"        });",
+							"        return;",
+							"    }",
+							"} else {",
+							"    pm.test(\"Тело ответа пустое\", function () {",
+							"        pm.expect.fail(\"Пустое тело ответа\")",
+							"        console.log(\"Сервер вернул \" + pm.response.code + \" без тела ответа\");",
+							"    });",
+							"    return;",
+							"}",
+							"",
+							"var requestBody = JSON.parse(pm.request.body.raw);",
+							"var sentPaymentId = requestBody.id;",
+							"",
+							"if (pm.response.code === 200 || pm.response.code === 202) {",
+							"",
+							"    pm.test(\"Ответ должен содержать 'id' платежа\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"id\");",
+							"        pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    });",
+							"",
+							"    pm.test(\"ID в ответе должен совпадать с отправленным\", function () {",
+							"        pm.expect(jsonData.id).to.eql(sentPaymentId);",
+							"    });",
+							"",
+							"    pm.test(\"Статус платежа должен быть 'WAITING'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"status\");",
+							"        pm.expect(jsonData.status).to.eql(\"WAITING\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать объект 'sum'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"sum\");",
+							"        pm.expect(jsonData.sum).to.be.an(\"object\");",
+							"    });",
+							"",
+							"    pm.test(\"Сумма в ответе должна быть 1.00 RUB\", function () {",
+							"        pm.expect(jsonData.sum.amount).to.eql(1.00);",
+							"        pm.expect(jsonData.sum.currency).to.eql(643);",
+							"    });",
+							"",
+							"    console.log(\"Платёж создан: \" + jsonData.id);",
+							"",
+							"} else if (pm.response.code === 401 || pm.response.code === 403) {",
+							"",
+							"        // Ошибка авторизации",
+							"",
+							"    pm.test(\"Ответ должен содержать поле 'errorCode'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"    });",
+							"",
+							"    pm.test(\"2 [401] Ответ должен содержать поле 'serviceName'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"serviceName\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать 'userMessage'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"userMessage\");",
+							"    });",
+							"",
+							"} else if (pm.response.code === 400) {",
+							"",
+							"    // Ошибка валидации",
+							"",
+							"    pm.test(\"Сервер должен указать причину ошибки\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"        console.log(\"Ошибка валидации: \" + jsonData.errorCode);",
+							"    });",
+							"",
+							"} else {",
+							"",
+							"    // Неожиданный ответ",
+							"",
+							"    pm.test(\"Неожиданный код ответа: \" + pm.response.code, function () {",
+							"        pm.expect(jsonData).to.not.be.null;",
+							"        console.log(\"Получен неожиданный статус: \" + pm.response.code);",
+							"        console.log(\"Тело ответа: \" + JSON.stringify(jsonData));",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer  9705bd385c7d7d8dd543c4ca55a2a93a0c521a71"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"id\": \"{{paymentId}}\",\n    \"sum\": {\n      \"amount\": 1.00,\n      \"currency\": \"643\"\n    },\n    \"paymentMethod\": {\n      \"type\": \"Account\",\n      \"accountId\": \"643\"\n    },\n    \"fields\": {\n      \"account\": \"+79031234567\"\n    }\n  }"
+				},
+				"url": {
+					"raw": "https://edge.qiwi.com/sinap/api/v2/terms/99/payments",
+					"protocol": "https",
+					"host": [
+						"edge",
+						"qiwi",
+						"com"
+					],
+					"path": [
+						"sinap",
+						"api",
+						"v2",
+						"terms",
+						"99",
+						"payments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Проверка платежа",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Проверка доступности сервера, ответ должен быть с 2ХХ статусом\", function () {",
+							"    pm.expect(pm.response.code).to.be.within(200, 299);",
+							"});",
+							"",
+							"pm.test(\"Content-Type должен быть JSON\", function () {",
+							"    var contentType = pm.response.headers.get(\"Content-Type\");",
+							"    pm.expect(contentType).to.exist;                           ",
+							"    pm.expect(contentType).to.include(\"application/json\");     ",
+							"});",
+							"",
+							"// Безопасно получаем JSON",
+							"var jsonData = null;",
+							"",
+							"if (pm.response.text().length > 0) {",
+							"    try {",
+							"        jsonData = pm.response.json();",
+							"    } catch (e) {",
+							"        pm.test(\"Тело ответа не JSON\", function () {",
+							"            pm.expect.fail(\"Ожидался JSON, получено: \" + pm.response.text().substring(0, 100));",
+							"        });",
+							"        return;",
+							"    }",
+							"} else {",
+							"    pm.test(\"Тело ответа пустое\", function () {",
+							"        pm.expect.fail(\"Пустое тело ответа\")",
+							"        console.log(\"Сервер вернул \" + pm.response.code + \" без тела ответа\");",
+							"    });",
+							"    return;",
+							"}",
+							"",
+							"if (pm.response.code === 200) {",
+							"",
+							"    pm.test(\"Ответ должен содержать 'id' платежа\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"id\");",
+							"        pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    });",
+							"",
+							"    pm.test(\"ID должен совпадать с запрашиваемым ({{paymentId}})\", function () {",
+							"        var requestedId = pm.collectionVariables.get(\"paymentId\");",
+							"        pm.expect(jsonData.id).to.eql(requestedId);",
+							"    });",
+							"",
+							"    pm.test(\"Статус платежа должен присутствовать\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"status\");",
+							"        pm.expect(jsonData.status).to.be.a(\"string\").and.not.empty;",
+							"    });",
+							"",
+							"    pm.test(\"Статус должен быть из допустимого списка\", function () {",
+							"        var validStatuses = [\"WAITING\", \"PROCESSING\", \"SUCCESS\", \"ERROR\", \"REJECTED\"];",
+							"        pm.expect(validStatuses).to.include(jsonData.status);",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать объект 'sum'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"sum\");",
+							"        pm.expect(jsonData.sum).to.be.an(\"object\");",
+							"    });",
+							"",
+							"    pm.test(\"Сумма должна быть 1.00 RUB\", function () {",
+							"        pm.expect(jsonData.sum.amount).to.eql(1.00);",
+							"        pm.expect(jsonData.sum.currency).to.eql(643);",
+							"    });",
+							"",
+							"    pm.test(\"Должен быть указан paymentMethod\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"paymentMethod\");",
+							"        pm.expect(jsonData.paymentMethod.type).to.eql(\"Account\");",
+							"    });",
+							"",
+							"    pm.test(\"Должен быть указан fields.account\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"fields\");",
+							"        pm.expect(jsonData.fields).to.have.property(\"account\");",
+							"    });",
+							"",
+							"} else if (pm.response.code === 404) {",
+							"",
+							"    pm.test(\"Платеж не найден\", function () {",
+							"        console.log(\"Платеж с ID \" + pm.collectionVariables.get(\"paymentId\") + \" не найден\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать описание ошибки\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"    });",
+							"",
+							"} else if (pm.response.code === 401 || pm.response.code === 403) {",
+							"",
+							"    // Ошибка авторизации",
+							"",
+							"    pm.test(\"Ответ должен содержать поле 'errorCode'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать поле 'serviceName'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"serviceName\");",
+							"    });",
+							"",
+							"    pm.test(\"Ответ должен содержать 'userMessage'\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"userMessage\");",
+							"    });",
+							"",
+							"    console.log(\"Запрос отклонён: \" + jsonData.errorCode);",
+							"",
+							"} else if (pm.response.code === 400) {",
+							"",
+							"    // Ошибка валидации",
+							"",
+							"    pm.test(\"Сервер должен указать причину ошибки\", function () {",
+							"        pm.expect(jsonData).to.have.property(\"errorCode\");",
+							"        console.log(\"Ошибка валидации: \" + jsonData.errorCode);",
+							"    });",
+							"",
+							"} else {",
+							"",
+							"    // Неожиданный ответ",
+							"",
+							"    pm.test(\"Неожиданный код ответа: \" + pm.response.code, function () {",
+							"        pm.expect(jsonData).to.not.be.null;",
+							"        console.log(\"Получен неожиданный статус: \" + pm.response.code);",
+							"        console.log(\"Тело ответа: \" + JSON.stringify(jsonData));",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer  9705bd385c7d7d8dd543c4ca55a2a93a0c521a71"
+					}
+				],
+				"url": {
+					"raw": "https://edge.qiwi.com/sinap/api/v2/terms/99/payments/{{paymentId}}",
+					"protocol": "https",
+					"host": [
+						"edge",
+						"qiwi",
+						"com"
+					],
+					"path": [
+						"sinap",
+						"api",
+						"v2",
+						"terms",
+						"99",
+						"payments",
+						"{{paymentId}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "paymentId",
+			"value": ""
+		}
+	]
+}
